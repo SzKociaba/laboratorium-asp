@@ -71,6 +71,8 @@ public class Program
         app.MapControllerRoute("archive", "archive/{year:int}/{month:int:range(1,12)}",
             new { controller = "Book", action = "Archive" });
 
+        // Lab 5 D4: obszar Gravity z domyślnym kontrolerem Books – przed ogólną trasą obszarów
+        app.MapAreaControllerRoute("gravity-area", "Gravity", "Gravity/{controller=Books}/{action=Index}/{id?}");
         // Lab 3 C: trasa obszarów – przed trasą default
         app.MapControllerRoute("admin-area", "{area:exists}/{controller=Dashboard}/{action=Index}/{id?}");
 
