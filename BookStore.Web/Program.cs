@@ -1,4 +1,5 @@
 using BookStore.Web.Filters;
+using BookStore.Web.Gravity.Data;
 using BookStore.Web.Middleware;
 using BookStore.Web.Models;
 using BookStore.Web.Models.Ef;
@@ -24,6 +25,9 @@ public class Program
         builder.Services.AddDbContext<BookDbContext>(o =>
             o.UseSqlite(builder.Configuration.GetConnectionString("Default")));
         builder.Services.AddScoped<IBookService, EfBookService>();     // jedna instancja na żądanie
+        // Lab 5 B4: kontekst bazy gravity (Database First, bez migracji)
+        builder.Services.AddDbContext<GravityContext>(o =>
+            o.UseSqlite(builder.Configuration.GetConnectionString("Gravity")));
 
         var app = builder.Build();
 
@@ -67,6 +71,8 @@ public class Program
         app.MapControllerRoute("archive", "archive/{year:int}/{month:int:range(1,12)}",
             new { controller = "Book", action = "Archive" });
 
+        // Lab 5 D4: obszar Gravity z domyślnym kontrolerem Books – przed ogólną trasą obszarów
+        app.MapAreaControllerRoute("gravity-area", "Gravity", "Gravity/{controller=Books}/{action=Index}/{id?}");
         // Lab 3 C: trasa obszarów – przed trasą default
         app.MapControllerRoute("admin-area", "{area:exists}/{controller=Dashboard}/{action=Index}/{id?}");
 
