@@ -8,28 +8,35 @@ using BookStore.Web.Filters;
 [MeasureTime]                              // Lab 3 zadanie 3
 public class BookController(IBookService service) : Controller
 {
-    // Lab 4: dane z bazy przez IBookService (widok oczekuje List<Book>)
-    public IActionResult Index() => View(service.FindAll().ToList());
+    // Lab 4 E: stronicowanie, wyszukiwanie, sortowanie
+    public async Task<IActionResult> Index(int page = 1, int pageSize = 5, string? search = null,
+        string? sort = null, string? dir = null)
+    {
+        ViewBag.Search = search;
+        ViewBag.Sort = sort;
+        ViewBag.Dir = dir;
+        return View(await service.GetPageAsync(page, pageSize, search, sort, dir));
+    }
 
     // Lab 3 A: /books/year/1997
-    public async Task<IActionResult> ByYear(int year)
-    {
-        await Task.CompletedTask; // IBookService jest synchroniczny
-        return View(nameof(Index), service.FindAll().Where(b => b.PublicationDate?.Year == year).ToList());
-    }
+    public async Task<IActionResult> ByYear(int year) =>
+        View(nameof(Index), AsSinglePage(await service.GetByYearAsync(year)));
 
     // Lab 3 A: /books/isbn/9788308065341 (zapisane ISBN-y mają myślniki, więc porównujemy same cyfry)
     public async Task<IActionResult> ByIsbn(string isbn)
     {
-        await Task.CompletedTask;
-        var book = service.FindAll().FirstOrDefault(b => b.Isbn.Replace("-", "") == isbn);
+        var book = await service.GetByIsbnDigitsAsync(isbn);
         if (book is null) return NotFound();
         return RedirectToAction(nameof(Details), new { id = book.Id });
     }
 
     // Lab 3 zadanie 1: /archive/1965/3 – miesiąc nie jest uwzględniany
-    public IActionResult Archive(int year, int month) =>
-        View(nameof(Index), service.FindAll().Where(b => b.PublicationDate?.Year == year).ToList());
+    public async Task<IActionResult> Archive(int year, int month) =>
+        View(nameof(Index), AsSinglePage(await service.GetByYearAsync(year)));
+
+    // widok Index przyjmuje PagedResult – lista z filtra roku to jedna strona
+    private static PagedResult<Book> AsSinglePage(List<Book> books) =>
+        new(books, 1, Math.Max(1, books.Count), books.Count);
 
     // GET /Book/Hello  → zwykły tekst
     public IActionResult Hello() => Content("Witaj w BookStore!", "text/plain; charset=utf-8");
@@ -42,8 +49,7 @@ public class BookController(IBookService service) : Controller
     [HttpGet("Book/Details/{id:int}")]
     public async Task<IActionResult> Details(int id)
     {
-        await Task.CompletedTask;
-        var book = service.FineById(id);
+        var book = await service.GetByIdAsync(id);
         if (book is null) return NotFound();
         return View(book);
     }
@@ -92,23 +98,80 @@ public class BookController(IBookService service) : Controller
     }
 
     [HttpPost]
-    public IActionResult Create(BookFormViewModel model)
+    public async Task<IActionResult> Create(BookFormViewModel model)
     {
+        if (await service.IsbnExistsAsync(model.Isbn))
+            ModelState.AddModelError(nameof(model.Isbn), "Książka o tym numerze ISBN już istnieje");
         if (!ModelState.IsValid) return View(model);
 
-        service.Add(
-            new Book
-            {
-                Title = model.Title,
-                Isbn = model.Isbn,
-                PublicationDate = model.PublicationDate,
-                NumPages = model.NumPages,
-                Price = model.Price,
-                Author = model.Author
-            }
-        );
+        await service.AddAsync(ToBook(model));
 
         TempData["Success"] = $"Dodano książkę „{model.Title}”.";   // przetrwa jedno przekierowanie
         return RedirectToAction(nameof(Index));                   // PRG: F5 nie wyśle formularza drugi raz
     }
+
+    // Lab 4 E: edycja
+    [HttpGet]
+    public async Task<IActionResult> Edit(int id)
+    {
+        var book = await service.GetByIdAsync(id);
+        if (book is null) return NotFound();
+        return View(ToViewModel(book));
+    }
+
+    [HttpPost]
+    // [FromRoute]: bez tego model binding wziąłby id z pola formularza Id (formularz ma pierwszeństwo przed trasą)
+    public async Task<IActionResult> Edit([FromRoute] int id, BookFormViewModel model)
+    {
+        if (id != model.Id) return BadRequest();
+        if (await service.IsbnExistsAsync(model.Isbn, excludeId: id))
+            ModelState.AddModelError(nameof(model.Isbn), "Książka o tym numerze ISBN już istnieje");
+        if (!ModelState.IsValid) return View(model);
+
+        if (!await service.UpdateAsync(ToBook(model))) return NotFound();
+
+        TempData["Success"] = $"Zapisano zmiany w „{model.Title}”.";
+        return RedirectToAction(nameof(Index));
+    }
+
+    // Lab 4 E: usuwanie – GET pokazuje potwierdzenie, POST usuwa
+    [HttpGet]
+    public async Task<IActionResult> Delete(int id)
+    {
+        var book = await service.GetByIdAsync(id);
+        if (book is null) return NotFound();
+        return View(book);
+    }
+
+    [HttpPost, ActionName("Delete")]
+    public async Task<IActionResult> DeleteConfirmed(int id)
+    {
+        if (!await service.DeleteAsync(id)) return NotFound();
+
+        TempData["Success"] = "Usunięto książkę.";
+        return RedirectToAction(nameof(Index));
+    }
+
+    // Lab 4: mapowanie BookFormViewModel ↔ Book
+    private static Book ToBook(BookFormViewModel vm) => new()
+    {
+        Id = vm.Id,
+        Title = vm.Title,
+        Isbn = vm.Isbn,
+        PublicationDate = vm.PublicationDate,
+        NumPages = vm.NumPages,
+        Price = vm.Price,
+        Author = vm.Author
+    };
+
+    private static BookFormViewModel ToViewModel(Book b) => new()
+    {
+        Id = b.Id,
+        Title = b.Title,
+        Isbn = b.Isbn,
+        PublicationDate = b.PublicationDate,
+        NumPages = b.NumPages,
+        Price = b.Price,
+        Author = b.Author
+    };
 }

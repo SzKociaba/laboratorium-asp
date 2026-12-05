@@ -8,10 +8,9 @@ namespace BookStore.Web;
 
 public class Program
 {
-    public static void Main(string[] args)
+    public static async Task Main(string[] args)
     {
         var builder = WebApplication.CreateBuilder(args);
-        var connection = builder.Configuration["ConnectionStrings:Default"];
 
         // Add services to the container.
         // Lab 3 E: filtr wyjątku zarejestrowany globalnie (dla wszystkich kontrolerów)
@@ -22,10 +21,18 @@ public class Program
         // Lab 3 E: filtr akcji pobierany z DI przez [ServiceFilter(typeof(LogActionFilter))]
         builder.Services.AddScoped<LogActionFilter>();
         // Lab 4: Dodajemy DbContext
-        builder.Services.AddDbContext<BookDbContext>(options => options.UseSqlite(connection));
-        builder.Services.AddScoped<IBookService, EfBookService>();
+        builder.Services.AddDbContext<BookDbContext>(o =>
+            o.UseSqlite(builder.Configuration.GetConnectionString("Default")));
+        builder.Services.AddScoped<IBookService, EfBookService>();     // jedna instancja na żądanie
 
         var app = builder.Build();
+
+        // Lab 4 zadanie 3: migracje stosowane przy starcie aplikacji
+        using (var scope = app.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<BookDbContext>();
+            await db.Database.MigrateAsync();
+        }
 
         // Configure the HTTP request pipeline.
         // Lab 3 D: własne middleware na początku potoku – mierzy wszystkie żądania
