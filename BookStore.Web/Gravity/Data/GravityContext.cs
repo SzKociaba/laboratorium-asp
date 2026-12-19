@@ -18,6 +18,10 @@ public partial class GravityContext : DbContext
 
     public virtual DbSet<BookLanguage> BookLanguages { get; set; }
 
+    public virtual DbSet<CustOrder> CustOrders { get; set; }
+
+    public virtual DbSet<OrderLine> OrderLines { get; set; }
+
     public virtual DbSet<Publisher> Publishers { get; set; }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
@@ -83,6 +87,41 @@ public partial class GravityContext : DbContext
                 .HasColumnName("language_id");
             entity.Property(e => e.LanguageCode).HasColumnName("language_code");
             entity.Property(e => e.LanguageName).HasColumnName("language_name");
+        });
+
+        modelBuilder.Entity<CustOrder>(entity =>
+        {
+            entity.HasKey(e => e.OrderId);
+
+            entity.ToTable("cust_order");
+
+            entity.Property(e => e.OrderId)
+                .ValueGeneratedNever()
+                .HasColumnName("order_id");
+            entity.Property(e => e.CustomerId).HasColumnName("customer_id");
+            entity.Property(e => e.DestAddressId).HasColumnName("dest_address_id");
+            entity.Property(e => e.OrderDate)
+                .HasColumnType("DATETIME")
+                .HasColumnName("order_date");
+            entity.Property(e => e.ShippingMethodId).HasColumnName("shipping_method_id");
+        });
+
+        modelBuilder.Entity<OrderLine>(entity =>
+        {
+            entity.HasKey(e => e.LineId);
+
+            entity.ToTable("order_line");
+
+            entity.Property(e => e.LineId)
+                .ValueGeneratedNever()
+                .HasColumnName("line_id");
+            entity.Property(e => e.BookId).HasColumnName("book_id");
+            entity.Property(e => e.OrderId).HasColumnName("order_id");
+            entity.Property(e => e.Price).HasColumnName("price");
+
+            entity.HasOne(d => d.Book).WithMany(p => p.OrderLines).HasForeignKey(d => d.BookId);
+
+            entity.HasOne(d => d.Order).WithMany(p => p.OrderLines).HasForeignKey(d => d.OrderId);
         });
 
         modelBuilder.Entity<Publisher>(entity =>

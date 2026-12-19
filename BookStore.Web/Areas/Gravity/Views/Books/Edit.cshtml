@@ -50,6 +50,25 @@
     </div>
 </div>
 
+@* Lab 5 zadanie 3: osobne formularze – HTML nie pozwala zagnieżdżać ich w formularzu edycji *@
+<h4 class="mt-4">Autorzy</h4>
+@if (!Model.Authors.Any())
+{
+    <p class="text-muted">brak</p>
+}
+<ul class="list-unstyled">
+    @foreach (var author in Model.Authors.OrderBy(a => a.AuthorName))
+    {
+        <li class="mb-1">
+            <form asp-action="RemoveAuthor" asp-route-id="@Model.BookId" method="post" class="d-inline">
+                <input type="hidden" name="authorId" value="@author.AuthorId" />
+                @author.AuthorName
+                <button type="submit" class="btn btn-sm btn-outline-danger ms-2">Odepnij</button>
+            </form>
+        </li>
+    }
+</ul>
+
 <div>
     <a asp-action="Index">Powrót do listy</a>
 </div>

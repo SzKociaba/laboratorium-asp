@@ -21,6 +21,8 @@ public partial class Book
 
     public virtual BookLanguage? Language { get; set; }
 
+    public virtual ICollection<OrderLine> OrderLines { get; set; } = new List<OrderLine>();
+
     public virtual Publisher? Publisher { get; set; }
 
     public virtual ICollection<Author> Authors { get; set; } = new List<Author>();

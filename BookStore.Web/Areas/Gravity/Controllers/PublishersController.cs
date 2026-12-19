@@ -21,9 +21,22 @@ namespace BookStore.Web.Areas.Gravity.Controllers
         }
 
         // GET: Gravity/Publishers
-        public async Task<IActionResult> Index()
+        // Lab 5 zadanie 1: stronicowanie, wyszukiwanie i liczba książek (COUNT w SQL, bez wczytywania kolekcji)
+        public async Task<IActionResult> Index(int page = 1, string? search = null)
         {
-            return View(await _context.Publishers.ToListAsync());
+            const int pageSize = 20;
+            IQueryable<Publisher> q = _context.Publishers.AsNoTracking();
+            if (!string.IsNullOrWhiteSpace(search))
+                q = q.Where(p => EF.Functions.Like(p.PublisherName!, $"%{search.Trim()}%"));
+            var total = await q.CountAsync();
+            page = Math.Clamp(page, 1, Math.Max(1, (int)Math.Ceiling(total / (double)pageSize)));
+            var items = await q
+                .OrderBy(p => p.PublisherName).ThenBy(p => p.PublisherId)
+                .Skip((page - 1) * pageSize).Take(pageSize)
+                .Select(p => new PublisherListItem(p.PublisherId, p.PublisherName, p.Books.Count))
+                .ToListAsync();
+            ViewBag.Search = search;
+            return View(new BookStore.Web.Models.PagedResult<PublisherListItem>(items, page, pageSize, total));
         }
 
         // GET: Gravity/Publishers/Details/5

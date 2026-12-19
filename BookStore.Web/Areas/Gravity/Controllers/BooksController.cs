@@ -65,6 +65,11 @@ namespace BookStore.Web.Areas.Gravity.Controllers
                 return NotFound();
             }
 
+            // Lab 5 zadanie 2: zamówienia liczone w SQL (COUNT, AVG) – bez wczytywania wierszy order_line
+            var lines = _context.OrderLines.Where(l => l.BookId == id);
+            ViewBag.OrderCount = await lines.CountAsync();
+            ViewBag.AvgPrice = await lines.AverageAsync(l => l.Price);       // null, gdy brak zamówień
+
             return View(book);
         }
 
@@ -102,7 +107,8 @@ namespace BookStore.Web.Areas.Gravity.Controllers
                 return NotFound();
             }
 
-            var book = await _context.Books.FindAsync(id);
+            // Lab 5 zadanie 3: autorzy potrzebni do listy z przyciskiem „Odepnij”
+            var book = await _context.Books.Include(b => b.Authors).FirstOrDefaultAsync(b => b.BookId == id);
             if (book == null)
             {
                 return NotFound();
@@ -110,6 +116,22 @@ namespace BookStore.Web.Areas.Gravity.Controllers
             ViewData["LanguageId"] = new SelectList(_context.BookLanguages.OrderBy(l => l.LanguageName), "LanguageId", "LanguageName", book.LanguageId);
             ViewData["PublisherId"] = new SelectList(_context.Publishers.OrderBy(p => p.PublisherName), "PublisherId", "PublisherName", book.PublisherId);
             return View(book);
+        }
+
+        // POST: Gravity/Books/RemoveAuthor/5 – Lab 5 zadanie 3: odpięcie autora od książki
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> RemoveAuthor(int id, int authorId)
+        {
+            var book = await _context.Books.Include(b => b.Authors).FirstOrDefaultAsync(b => b.BookId == id);
+            var author = book?.Authors.FirstOrDefault(a => a.AuthorId == authorId);
+            if (book == null || author == null)
+            {
+                return NotFound();
+            }
+            book.Authors.Remove(author);          // usunięcie z kolekcji N:M → DELETE wiersza w book_author, autor zostaje
+            await _context.SaveChangesAsync();
+            return RedirectToAction(nameof(Edit), new { id });
         }
 
         // POST: Gravity/Books/Edit/5
