@@ -4,6 +4,7 @@ using BookStore.Web.Middleware;
 using BookStore.Web.Models;
 using BookStore.Web.Models.Ef;
 using BookStore.Web.Services;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 
 namespace BookStore.Web;
@@ -37,6 +38,25 @@ public class Program
         // Lab 5 H: raport ADO.NET
         builder.Services.AddScoped<PublisherReportRepository>();
 
+        // Lab 6 A: ASP.NET Core Identity (użytkownicy i role w BookDbContext)
+        builder.Services.AddIdentity<IdentityUser, IdentityRole>(o =>
+        {
+            o.Password.RequiredLength = 8;
+            o.Password.RequireDigit = true;
+            o.Password.RequireUppercase = true;
+            o.Password.RequireNonAlphanumeric = false;
+            o.User.RequireUniqueEmail = true;
+            o.Lockout.MaxFailedAccessAttempts = 5;
+        })
+        .AddEntityFrameworkStores<BookDbContext>()
+        .AddDefaultTokenProviders();
+
+        builder.Services.ConfigureApplicationCookie(o =>
+        {
+            o.LoginPath = "/Account/Login";
+            o.AccessDeniedPath = "/Account/AccessDenied";
+        });
+
         var app = builder.Build();
 
         // Lab 4 zadanie 3: migracje stosowane przy starcie aplikacji
@@ -63,6 +83,7 @@ public class Program
         app.UseHttpsRedirection();
         app.UseRouting();
 
+        app.UseAuthentication();   // Lab 6 A: kto to jest? (przed autoryzacją)
         app.UseAuthorization();
 
         app.MapStaticAssets();

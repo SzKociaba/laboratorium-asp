@@ -1,15 +1,18 @@
+using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 
 namespace BookStore.Web.Models.Ef;
 
-public class BookDbContext : DbContext
+// Lab 6 A: kontekst dziedziczy po IdentityDbContext – dochodzą tabele AspNet*
+public class BookDbContext : IdentityDbContext<IdentityUser>
 {
     public BookDbContext(DbContextOptions<BookDbContext> options) : base(options) { }
     public DbSet<Book> Books { get; set; }
 
     protected override void OnModelCreating(ModelBuilder mb)
     {
-        // base.OnModelCreating(modelBuilder);
+        base.OnModelCreating(mb);   // Lab 6 A: konfiguracja tabel Identity
         mb.Entity<Book>(e =>
         {
             e.Property(x => x.Price).HasPrecision(10, 2);
