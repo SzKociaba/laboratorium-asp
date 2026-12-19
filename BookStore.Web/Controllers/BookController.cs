@@ -72,6 +72,7 @@ public class BookController(IBookService service) : Controller
 
     // (3) ciało żądania JSON:  POST /Book/Import
     [HttpPost]
+    [IgnoreAntiforgeryToken]   // Lab 6 F1: endpoint JSON (Postman), bez formularza i tokenu
     public IActionResult Import([FromBody] BookDto dto) =>
         Json(new { received = dto.Title, dto.Isbn, dto.Price });
 
@@ -91,6 +92,14 @@ public class BookController(IBookService service) : Controller
     public IActionResult UserAgent() => Content(Request.Headers.UserAgent.ToString());
 
     public IActionResult JsonDemo() => Json(new { status = "ok", time = DateTime.Now });
+
+    // Lab 6 E: demonstracja XSS (/Book/Xss?comment=...&unsafeMode=true)
+    public IActionResult Xss(string? comment, bool unsafeMode = false)
+    {
+        ViewBag.Comment = comment;
+        ViewBag.Unsafe = unsafeMode;
+        return View();
+    }
 
     [Authorize]                            // Lab 6 D: dowolny zalogowany
     [HttpGet]

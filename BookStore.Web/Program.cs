@@ -5,6 +5,7 @@ using BookStore.Web.Models;
 using BookStore.Web.Models.Ef;
 using BookStore.Web.Services;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 
 namespace BookStore.Web;
@@ -17,7 +18,12 @@ public class Program
 
         // Add services to the container.
         // Lab 3 E: filtr wyjątku zarejestrowany globalnie (dla wszystkich kontrolerów)
-        builder.Services.AddControllersWithViews(o => o.Filters.Add<GlobalExceptionFilter>());
+        builder.Services.AddControllersWithViews(o =>
+        {
+            o.Filters.Add<GlobalExceptionFilter>();
+            // Lab 6 F1: token antyforgery sprawdzany globalnie dla POST/PUT/DELETE
+            o.Filters.Add(new AutoValidateAntiforgeryTokenAttribute());
+        });
 
         // Lab 3 D: licznik żądań – jedna instancja na całą aplikację
         builder.Services.AddSingleton<RequestStats>();
