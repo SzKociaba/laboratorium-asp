@@ -59,11 +59,10 @@ public class Program
 
         var app = builder.Build();
 
-        // Lab 4 zadanie 3: migracje stosowane przy starcie aplikacji
+        // Lab 4 zadanie 3 + Lab 6 C: migracje, rola Admin i konto administratora przy starcie
         using (var scope = app.Services.CreateScope())
         {
-            var db = scope.ServiceProvider.GetRequiredService<BookDbContext>();
-            await db.Database.MigrateAsync();
+            await DbSeeder.InitializeAsync(scope.ServiceProvider);
         }
 
         // Configure the HTTP request pipeline.
