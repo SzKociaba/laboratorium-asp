@@ -1,10 +1,12 @@
 using BookStore.Web.Models;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace BookStore.Web.Areas.Admin.Controllers;
 
 // Lab 3 C1: lista + dodawanie autora
 [Area("Admin")]
+[Authorize(Policy = "AdminOnly")]   // Lab 6 D
 public class AuthorsController : Controller
 {
     public IActionResult Index() => View(AuthorStoreMemory.Authors);

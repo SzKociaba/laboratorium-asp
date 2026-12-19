@@ -57,6 +57,13 @@ public class Program
             o.AccessDeniedPath = "/Account/AccessDenied";
         });
 
+        // Lab 6 D: polityki autoryzacji – rola i roszczenie
+        builder.Services.AddAuthorization(o =>
+        {
+            o.AddPolicy("AdminOnly",      p => p.RequireRole("Admin"));
+            o.AddPolicy("CanDeleteBooks", p => p.RequireClaim("permission", "books.delete"));
+        });
+
         var app = builder.Build();
 
         // Lab 4 zadanie 3 + Lab 6 C: migracje, rola Admin i konto administratora przy starcie

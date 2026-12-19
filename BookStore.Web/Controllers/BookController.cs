@@ -1,4 +1,5 @@
 // Brakowało określonych bibliotek
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using System.Text;
 using BookStore.Web.Models;
@@ -91,12 +92,14 @@ public class BookController(IBookService service) : Controller
 
     public IActionResult JsonDemo() => Json(new { status = "ok", time = DateTime.Now });
 
+    [Authorize]                            // Lab 6 D: dowolny zalogowany
     [HttpGet]
     public IActionResult Create()
     {
         return View(new BookFormViewModel());
     }
 
+    [Authorize]
     [HttpPost]
     public async Task<IActionResult> Create(BookFormViewModel model)
     {
@@ -111,6 +114,7 @@ public class BookController(IBookService service) : Controller
     }
 
     // Lab 4 E: edycja
+    [Authorize(Roles = "Admin")]           // Lab 6 D: tylko rola Admin
     [HttpGet]
     public async Task<IActionResult> Edit(int id)
     {
@@ -119,6 +123,7 @@ public class BookController(IBookService service) : Controller
         return View(ToViewModel(book));
     }
 
+    [Authorize(Roles = "Admin")]
     [HttpPost]
     // [FromRoute]: bez tego model binding wziąłby id z pola formularza Id (formularz ma pierwszeństwo przed trasą)
     public async Task<IActionResult> Edit([FromRoute] int id, BookFormViewModel model)
@@ -135,6 +140,7 @@ public class BookController(IBookService service) : Controller
     }
 
     // Lab 4 E: usuwanie – GET pokazuje potwierdzenie, POST usuwa
+    [Authorize(Policy = "CanDeleteBooks")] // Lab 6 D: polityka oparta na roszczeniu
     [HttpGet]
     public async Task<IActionResult> Delete(int id)
     {
@@ -143,6 +149,7 @@ public class BookController(IBookService service) : Controller
         return View(book);
     }
 
+    [Authorize(Policy = "CanDeleteBooks")]
     [HttpPost, ActionName("Delete")]
     public async Task<IActionResult> DeleteConfirmed(int id)
     {
