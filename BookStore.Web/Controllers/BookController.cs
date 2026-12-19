@@ -114,7 +114,7 @@ public class BookController(IBookService service) : Controller
     }
 
     // Lab 4 E: edycja
-    [Authorize(Roles = "Admin")]           // Lab 6 D: tylko rola Admin
+    [Authorize(Policy = "CanEdit")]        // Lab 6 zadanie 2: Admin lub Editor (w D: Roles = "Admin")
     [HttpGet]
     public async Task<IActionResult> Edit(int id)
     {
@@ -123,7 +123,7 @@ public class BookController(IBookService service) : Controller
         return View(ToViewModel(book));
     }
 
-    [Authorize(Roles = "Admin")]
+    [Authorize(Policy = "CanEdit")]
     [HttpPost]
     // [FromRoute]: bez tego model binding wziąłby id z pola formularza Id (formularz ma pierwszeństwo przed trasą)
     public async Task<IActionResult> Edit([FromRoute] int id, BookFormViewModel model)

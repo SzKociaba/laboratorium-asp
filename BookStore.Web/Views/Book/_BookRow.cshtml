@@ -6,10 +6,13 @@
     <td>@Model.Price.ToString("C")</td>
     <td>
         @* Lab 6 D: ukrycie przycisków to tylko wygoda – zabezpieczeniem są atrybuty [Authorize] *@
+        @if (User.IsInRole("Admin") || User.IsInRole("Editor"))
+        {
+            <a asp-controller="Book" asp-action="Edit" asp-route-id="@Model.Id">Edytuj</a>
+        }
         @if (User.IsInRole("Admin"))
         {
-            <a asp-controller="Book" asp-action="Edit" asp-route-id="@Model.Id">Edytuj</a> <text>|</text>
-            <a asp-controller="Book" asp-action="Delete" asp-route-id="@Model.Id">Usuń</a>
+            <text>|</text> <a asp-controller="Book" asp-action="Delete" asp-route-id="@Model.Id">Usuń</a>
         }
     </td>
 </tr>

@@ -62,6 +62,7 @@ public class Program
         {
             o.AddPolicy("AdminOnly",      p => p.RequireRole("Admin"));
             o.AddPolicy("CanDeleteBooks", p => p.RequireClaim("permission", "books.delete"));
+            o.AddPolicy("CanEdit",        p => p.RequireRole("Admin", "Editor"));   // Lab 6 zadanie 2: Admin lub Editor
         });
 
         var app = builder.Build();
