@@ -4,6 +4,8 @@ using BookStore.Web.Middleware;
 using BookStore.Web.Models;
 using BookStore.Web.Models.Ef;
 using BookStore.Web.Services;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 
 namespace BookStore.Web;
@@ -16,7 +18,12 @@ public class Program
 
         // Add services to the container.
         // Lab 3 E: filtr wyjątku zarejestrowany globalnie (dla wszystkich kontrolerów)
-        builder.Services.AddControllersWithViews(o => o.Filters.Add<GlobalExceptionFilter>());
+        builder.Services.AddControllersWithViews(o =>
+        {
+            o.Filters.Add<GlobalExceptionFilter>();
+            // Lab 6 F1: token antyforgery sprawdzany globalnie dla POST/PUT/DELETE
+            o.Filters.Add(new AutoValidateAntiforgeryTokenAttribute());
+        });
 
         // Lab 3 D: licznik żądań – jedna instancja na całą aplikację
         builder.Services.AddSingleton<RequestStats>();
@@ -37,13 +44,39 @@ public class Program
         // Lab 5 H: raport ADO.NET
         builder.Services.AddScoped<PublisherReportRepository>();
 
+        // Lab 6 A: ASP.NET Core Identity (użytkownicy i role w BookDbContext)
+        builder.Services.AddIdentity<IdentityUser, IdentityRole>(o =>
+        {
+            o.Password.RequiredLength = 8;
+            o.Password.RequireDigit = true;
+            o.Password.RequireUppercase = true;
+            o.Password.RequireNonAlphanumeric = false;
+            o.User.RequireUniqueEmail = true;
+            o.Lockout.MaxFailedAccessAttempts = 5;
+        })
+        .AddEntityFrameworkStores<BookDbContext>()
+        .AddDefaultTokenProviders();
+
+        builder.Services.ConfigureApplicationCookie(o =>
+        {
+            o.LoginPath = "/Account/Login";
+            o.AccessDeniedPath = "/Account/AccessDenied";
+        });
+
+        // Lab 6 D: polityki autoryzacji – rola i roszczenie
+        builder.Services.AddAuthorization(o =>
+        {
+            o.AddPolicy("AdminOnly",      p => p.RequireRole("Admin"));
+            o.AddPolicy("CanDeleteBooks", p => p.RequireClaim("permission", "books.delete"));
+            o.AddPolicy("CanEdit",        p => p.RequireRole("Admin", "Editor"));   // Lab 6 zadanie 2: Admin lub Editor
+        });
+
         var app = builder.Build();
 
-        // Lab 4 zadanie 3: migracje stosowane przy starcie aplikacji
+        // Lab 4 zadanie 3 + Lab 6 C: migracje, rola Admin i konto administratora przy starcie
         using (var scope = app.Services.CreateScope())
         {
-            var db = scope.ServiceProvider.GetRequiredService<BookDbContext>();
-            await db.Database.MigrateAsync();
+            await DbSeeder.InitializeAsync(scope.ServiceProvider);
         }
 
         // Configure the HTTP request pipeline.
@@ -63,6 +96,7 @@ public class Program
         app.UseHttpsRedirection();
         app.UseRouting();
 
+        app.UseAuthentication();   // Lab 6 A: kto to jest? (przed autoryzacją)
         app.UseAuthorization();
 
         app.MapStaticAssets();

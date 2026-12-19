@@ -1,4 +1,5 @@
 // Brakowało określonych bibliotek
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using System.Text;
 using BookStore.Web.Models;
@@ -71,6 +72,7 @@ public class BookController(IBookService service) : Controller
 
     // (3) ciało żądania JSON:  POST /Book/Import
     [HttpPost]
+    [IgnoreAntiforgeryToken]   // Lab 6 F1: endpoint JSON (Postman), bez formularza i tokenu
     public IActionResult Import([FromBody] BookDto dto) =>
         Json(new { received = dto.Title, dto.Isbn, dto.Price });
 
@@ -91,12 +93,22 @@ public class BookController(IBookService service) : Controller
 
     public IActionResult JsonDemo() => Json(new { status = "ok", time = DateTime.Now });
 
+    // Lab 6 E: demonstracja XSS (/Book/Xss?comment=...&unsafeMode=true)
+    public IActionResult Xss(string? comment, bool unsafeMode = false)
+    {
+        ViewBag.Comment = comment;
+        ViewBag.Unsafe = unsafeMode;
+        return View();
+    }
+
+    [Authorize]                            // Lab 6 D: dowolny zalogowany
     [HttpGet]
     public IActionResult Create()
     {
         return View(new BookFormViewModel());
     }
 
+    [Authorize]
     [HttpPost]
     public async Task<IActionResult> Create(BookFormViewModel model)
     {
@@ -111,6 +123,7 @@ public class BookController(IBookService service) : Controller
     }
 
     // Lab 4 E: edycja
+    [Authorize(Policy = "CanEdit")]        // Lab 6 zadanie 2: Admin lub Editor (w D: Roles = "Admin")
     [HttpGet]
     public async Task<IActionResult> Edit(int id)
     {
@@ -119,6 +132,7 @@ public class BookController(IBookService service) : Controller
         return View(ToViewModel(book));
     }
 
+    [Authorize(Policy = "CanEdit")]
     [HttpPost]
     // [FromRoute]: bez tego model binding wziąłby id z pola formularza Id (formularz ma pierwszeństwo przed trasą)
     public async Task<IActionResult> Edit([FromRoute] int id, BookFormViewModel model)
@@ -135,6 +149,7 @@ public class BookController(IBookService service) : Controller
     }
 
     // Lab 4 E: usuwanie – GET pokazuje potwierdzenie, POST usuwa
+    [Authorize(Policy = "CanDeleteBooks")] // Lab 6 D: polityka oparta na roszczeniu
     [HttpGet]
     public async Task<IActionResult> Delete(int id)
     {
@@ -143,6 +158,7 @@ public class BookController(IBookService service) : Controller
         return View(book);
     }
 
+    [Authorize(Policy = "CanDeleteBooks")]
     [HttpPost, ActionName("Delete")]
     public async Task<IActionResult> DeleteConfirmed(int id)
     {
