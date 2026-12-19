@@ -3,7 +3,7 @@
     @if (User.Identity?.IsAuthenticated == true)
     {
         <li class="nav-item">
-            <span class="nav-link text-dark">Witaj, @User.Identity.Name</span>
+            <a class="nav-link text-dark" asp-area="" asp-controller="Account" asp-action="Manage" title="Zmień hasło">Witaj, @User.Identity.Name</a>
         </li>
         <li class="nav-item">
             <form asp-area="" asp-controller="Account" asp-action="Logout" method="post" class="d-inline">

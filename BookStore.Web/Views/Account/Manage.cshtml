@@ -1,0 +1,37 @@
+@model ChangePasswordViewModel
+@{
+    ViewData["Title"] = "Zmiana hasła";
+}
+
+<h2>Zmiana hasła</h2>
+
+@if (TempData["Success"] is string msg)
+{
+    <div class="alert alert-success">@msg</div>
+}
+
+<form asp-action="Manage" method="post">
+    <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+
+    <div class="mb-3">
+        <label asp-for="OldPassword" class="form-label"></label>
+        <input asp-for="OldPassword" class="form-control" />
+        <span asp-validation-for="OldPassword" class="text-danger"></span>
+    </div>
+
+    <div class="mb-3">
+        <label asp-for="NewPassword" class="form-label"></label>
+        <input asp-for="NewPassword" class="form-control" />
+        <span asp-validation-for="NewPassword" class="text-danger"></span>
+    </div>
+
+    <div class="mb-3">
+        <label asp-for="ConfirmNewPassword" class="form-label"></label>
+        <input asp-for="ConfirmNewPassword" class="form-control" />
+        <span asp-validation-for="ConfirmNewPassword" class="text-danger"></span>
+    </div>
+
+    <button class="btn btn-primary">Zmień hasło</button>
+</form>
+
+@section Scripts { <partial name="_ValidationScriptsPartial" /> }
