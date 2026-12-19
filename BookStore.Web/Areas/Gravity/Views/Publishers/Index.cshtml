@@ -1,0 +1,43 @@
+@model BookStore.Web.Models.PagedResult<PublisherListItem>
+
+@{
+    ViewData["Title"] = "Wydawcy";
+}
+
+<h1>@ViewData["Title"]</h1>
+
+<p>
+    <a asp-action="Create">Dodaj wydawcę</a>
+</p>
+
+<form method="get" class="mb-3 d-flex gap-2">
+    <input type="text" name="search" value="@ViewBag.Search" class="form-control" placeholder="Nazwa wydawcy" />
+    <button type="submit" class="btn btn-primary">Szukaj</button>
+</form>
+
+<p>Znaleziono: @Model.TotalCount</p>
+
+<table class="table">
+    <thead>
+        <tr>
+            <th>Wydawca</th>
+            <th>Liczba książek</th>
+            <th></th>
+        </tr>
+    </thead>
+    <tbody>
+@foreach (var item in Model.Items) {
+        <tr>
+            <td>@item.PublisherName</td>
+            <td>@item.BookCount</td>
+            <td>
+                <a asp-action="Edit" asp-route-id="@item.PublisherId">Edytuj</a> |
+                <a asp-action="Details" asp-route-id="@item.PublisherId">Szczegóły</a> |
+                <a asp-action="Delete" asp-route-id="@item.PublisherId">Usuń</a>
+            </td>
+        </tr>
+}
+    </tbody>
+</table>
+
+<partial name="_Pager" model="Model" />

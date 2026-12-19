@@ -1,3 +1,5 @@
+namespace BookStore.Web.Models;
+
 public static class BookStoreMemory
 {
     public static readonly List<Book> Books = new()
