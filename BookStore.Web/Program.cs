@@ -3,6 +3,7 @@ using BookStore.Web.Gravity.Data;
 using BookStore.Web.Middleware;
 using BookStore.Web.Models;
 using BookStore.Web.Models.Ef;
+using BookStore.Web.Services;
 using Microsoft.EntityFrameworkCore;
 
 namespace BookStore.Web;
@@ -27,7 +28,14 @@ public class Program
         builder.Services.AddScoped<IBookService, EfBookService>();     // jedna instancja na żądanie
         // Lab 5 B4: kontekst bazy gravity (Database First, bez migracji)
         builder.Services.AddDbContext<GravityContext>(o =>
-            o.UseSqlite(builder.Configuration.GetConnectionString("Gravity")));
+        {
+            o.UseSqlite(builder.Configuration.GetConnectionString("Gravity"));
+            // Lab 5 F: ładowanie leniwe tylko do porównania (przełącznik w appsettings.json)
+            if (builder.Configuration.GetValue<bool>("EfLazyLoading"))
+                o.UseLazyLoadingProxies();
+        });
+        // Lab 5 H: raport ADO.NET
+        builder.Services.AddScoped<PublisherReportRepository>();
 
         var app = builder.Build();
 

@@ -21,10 +21,27 @@ namespace BookStore.Web.Areas.Gravity.Controllers
         }
 
         // GET: Gravity/Books
-        public async Task<IActionResult> Index()
+        // Lab 5 E: stronicowanie i wyszukiwanie (po tytule i autorach) zamiast 11 127 wierszy na jednej stronie
+        public async Task<IActionResult> Index(int page = 1, string? search = null)
         {
-            var gravityContext = _context.Books.Include(b => b.Language).Include(b => b.Publisher);
-            return View(await gravityContext.ToListAsync());
+            const int pageSize = 20;
+            IQueryable<Book> q = _context.Books.AsNoTracking();
+            if (!string.IsNullOrWhiteSpace(search))
+            {
+                var pattern = $"%{search.Trim()}%";
+                // LIKE w SQLite nie rozróżnia wielkości liter (Contains → instr() rozróżnia); N:M w Where → EXISTS
+                q = q.Where(b => EF.Functions.Like(b.Title!, pattern) ||
+                                 b.Authors.Any(a => EF.Functions.Like(a.AuthorName!, pattern)));
+            }
+            var total = await q.CountAsync();
+            page = Math.Clamp(page, 1, Math.Max(1, (int)Math.Ceiling(total / (double)pageSize)));
+            var items = await q.Include(b => b.Language).Include(b => b.Publisher).Include(b => b.Authors)
+                .OrderBy(b => b.Title).ThenBy(b => b.BookId)
+                .Skip((page - 1) * pageSize).Take(pageSize)
+                .AsSplitQuery()
+                .ToListAsync();
+            ViewBag.Search = search;
+            return View(new BookStore.Web.Models.PagedResult<Book>(items, page, pageSize, total));
         }
 
         // GET: Gravity/Books/Details/5
@@ -35,9 +52,13 @@ namespace BookStore.Web.Areas.Gravity.Controllers
                 return NotFound();
             }
 
+            // Lab 5 F: autorzy i inne książki tych autorów
             var book = await _context.Books
+                .AsNoTrackingWithIdentityResolution()                // zwykłe AsNoTracking() → wyjątek o cyklu Authors->Books
                 .Include(b => b.Language)
                 .Include(b => b.Publisher)
+                .Include(b => b.Authors).ThenInclude(a => a.Books)   // ThenInclude – poziom niżej
+                .AsSplitQuery()                                      // osobne zapytania zamiast JOIN-a z iloczynem kartezjańskim
                 .FirstOrDefaultAsync(m => m.BookId == id);
             if (book == null)
             {
@@ -50,8 +71,8 @@ namespace BookStore.Web.Areas.Gravity.Controllers
         // GET: Gravity/Books/Create
         public IActionResult Create()
         {
-            ViewData["LanguageId"] = new SelectList(_context.BookLanguages, "LanguageId", "LanguageId");
-            ViewData["PublisherId"] = new SelectList(_context.Publishers, "PublisherId", "PublisherId");
+            ViewData["LanguageId"] = new SelectList(_context.BookLanguages.OrderBy(l => l.LanguageName), "LanguageId", "LanguageName");
+            ViewData["PublisherId"] = new SelectList(_context.Publishers.OrderBy(p => p.PublisherName), "PublisherId", "PublisherName");
             return View();
         }
 
@@ -60,7 +81,7 @@ namespace BookStore.Web.Areas.Gravity.Controllers
         // For more details, see http://go.microsoft.com/fwlink/?LinkId=317598.
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> Create([Bind("BookId,Title,Isbn13,LanguageId,NumPages,PublicationDate,PublisherId")] Book book)
+        public async Task<IActionResult> Create([Bind("Title,Isbn13,LanguageId,NumPages,PublicationDate,PublisherId")] Book book)
         {
             if (ModelState.IsValid)
             {
@@ -68,8 +89,8 @@ namespace BookStore.Web.Areas.Gravity.Controllers
                 await _context.SaveChangesAsync();
                 return RedirectToAction(nameof(Index));
             }
-            ViewData["LanguageId"] = new SelectList(_context.BookLanguages, "LanguageId", "LanguageId", book.LanguageId);
-            ViewData["PublisherId"] = new SelectList(_context.Publishers, "PublisherId", "PublisherId", book.PublisherId);
+            ViewData["LanguageId"] = new SelectList(_context.BookLanguages.OrderBy(l => l.LanguageName), "LanguageId", "LanguageName", book.LanguageId);
+            ViewData["PublisherId"] = new SelectList(_context.Publishers.OrderBy(p => p.PublisherName), "PublisherId", "PublisherName", book.PublisherId);
             return View(book);
         }
 
@@ -86,8 +107,8 @@ namespace BookStore.Web.Areas.Gravity.Controllers
             {
                 return NotFound();
             }
-            ViewData["LanguageId"] = new SelectList(_context.BookLanguages, "LanguageId", "LanguageId", book.LanguageId);
-            ViewData["PublisherId"] = new SelectList(_context.Publishers, "PublisherId", "PublisherId", book.PublisherId);
+            ViewData["LanguageId"] = new SelectList(_context.BookLanguages.OrderBy(l => l.LanguageName), "LanguageId", "LanguageName", book.LanguageId);
+            ViewData["PublisherId"] = new SelectList(_context.Publishers.OrderBy(p => p.PublisherName), "PublisherId", "PublisherName", book.PublisherId);
             return View(book);
         }
 
@@ -123,8 +144,8 @@ namespace BookStore.Web.Areas.Gravity.Controllers
                 }
                 return RedirectToAction(nameof(Index));
             }
-            ViewData["LanguageId"] = new SelectList(_context.BookLanguages, "LanguageId", "LanguageId", book.LanguageId);
-            ViewData["PublisherId"] = new SelectList(_context.Publishers, "PublisherId", "PublisherId", book.PublisherId);
+            ViewData["LanguageId"] = new SelectList(_context.BookLanguages.OrderBy(l => l.LanguageName), "LanguageId", "LanguageName", book.LanguageId);
+            ViewData["PublisherId"] = new SelectList(_context.Publishers.OrderBy(p => p.PublisherName), "PublisherId", "PublisherName", book.PublisherId);
             return View(book);
         }
 
@@ -153,13 +174,20 @@ namespace BookStore.Web.Areas.Gravity.Controllers
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> DeleteConfirmed(int id)
         {
-            var book = await _context.Books.FindAsync(id);
-            if (book != null)
+            // Lab 5 G: wiersze book_author trzeba załadować i usunąć, order_line blokuje usunięcie
+            var book = await _context.Books.Include(b => b.Authors).FirstOrDefaultAsync(b => b.BookId == id);
+            if (book == null) return NotFound();
+            book.Authors.Clear();                 // usuwa powiązania w book_author
+            _context.Books.Remove(book);
+            try
             {
-                _context.Books.Remove(book);
+                await _context.SaveChangesAsync();
             }
-
-            await _context.SaveChangesAsync();
+            catch (DbUpdateException)             // order_line → book: zamawianej książki baza nie pozwoli usunąć
+            {
+                TempData["Error"] = $"Nie można usunąć książki „{book.Title}” – występuje w zamówieniach.";
+                return RedirectToAction(nameof(Details), new { id });
+            }
             return RedirectToAction(nameof(Index));
         }
 

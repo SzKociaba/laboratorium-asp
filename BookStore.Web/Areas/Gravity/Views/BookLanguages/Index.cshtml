@@ -1,13 +1,13 @@
 @model IEnumerable<BookStore.Web.Gravity.Models.BookLanguage>
 
 @{
-    ViewData["Title"] = "Index";
+    ViewData["Title"] = "Języki";
 }
 
-<h1>Index</h1>
+<h1>@ViewData["Title"]</h1>
 
 <p>
-    <a asp-action="Create">Create New</a>
+    <a asp-action="Create">Dodaj język</a>
 </p>
 <table class="table">
     <thead>
@@ -31,9 +31,9 @@
                 @Html.DisplayFor(modelItem => item.LanguageName)
             </td>
             <td>
-                <a asp-action="Edit" asp-route-id="@item.LanguageId">Edit</a> |
-                <a asp-action="Details" asp-route-id="@item.LanguageId">Details</a> |
-                <a asp-action="Delete" asp-route-id="@item.LanguageId">Delete</a>
+                <a asp-action="Edit" asp-route-id="@item.LanguageId">Edytuj</a> |
+                <a asp-action="Details" asp-route-id="@item.LanguageId">Szczegóły</a> |
+                <a asp-action="Delete" asp-route-id="@item.LanguageId">Usuń</a>
             </td>
         </tr>
 }

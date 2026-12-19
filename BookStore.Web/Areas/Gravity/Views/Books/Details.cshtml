@@ -1,54 +1,85 @@
 @model BookStore.Web.Gravity.Models.Book
 
 @{
-    ViewData["Title"] = "Details";
+    ViewData["Title"] = "Szczegóły książki";
 }
 
-<h1>Details</h1>
+<h1>@ViewData["Title"]</h1>
+
+@if (TempData["Error"] is string error)
+{
+    <div class="alert alert-danger">@error</div>
+}
 
 <div>
-    <h4>Book</h4>
+    <h4>Książka</h4>
     <hr />
     <dl class="row">
-        <dt class = "col-sm-2">
+        <dt class="col-sm-2">
             @Html.DisplayNameFor(model => model.Title)
         </dt>
-        <dd class = "col-sm-10">
+        <dd class="col-sm-10">
             @Html.DisplayFor(model => model.Title)
         </dd>
-        <dt class = "col-sm-2">
+        <dt class="col-sm-2">
             @Html.DisplayNameFor(model => model.Isbn13)
         </dt>
-        <dd class = "col-sm-10">
+        <dd class="col-sm-10">
             @Html.DisplayFor(model => model.Isbn13)
         </dd>
-        <dt class = "col-sm-2">
+        <dt class="col-sm-2">
             @Html.DisplayNameFor(model => model.NumPages)
         </dt>
-        <dd class = "col-sm-10">
+        <dd class="col-sm-10">
             @Html.DisplayFor(model => model.NumPages)
         </dd>
-        <dt class = "col-sm-2">
+        <dt class="col-sm-2">
             @Html.DisplayNameFor(model => model.PublicationDate)
         </dt>
-        <dd class = "col-sm-10">
+        <dd class="col-sm-10">
             @Html.DisplayFor(model => model.PublicationDate)
         </dd>
-        <dt class = "col-sm-2">
+        <dt class="col-sm-2">
             @Html.DisplayNameFor(model => model.Language)
         </dt>
-        <dd class = "col-sm-10">
-            @Html.DisplayFor(model => model.Language.LanguageId)
+        <dd class="col-sm-10">
+            @Html.DisplayFor(model => model.Language!.LanguageName)
         </dd>
-        <dt class = "col-sm-2">
+        <dt class="col-sm-2">
             @Html.DisplayNameFor(model => model.Publisher)
         </dt>
-        <dd class = "col-sm-10">
-            @Html.DisplayFor(model => model.Publisher.PublisherId)
+        <dd class="col-sm-10">
+            @Html.DisplayFor(model => model.Publisher!.PublisherName)
+        </dd>
+        <dt class="col-sm-2">
+            @Html.DisplayNameFor(model => model.Authors)
+        </dt>
+        <dd class="col-sm-10">
+            @if (!Model.Authors.Any())
+            {
+                <span class="text-muted">brak</span>
+            }
+            @foreach (var author in Model.Authors)
+            {
+                var others = author.Books.Where(b => b.BookId != Model.BookId).OrderBy(b => b.Title).ToList();
+                <div>
+                    <strong>@author.AuthorName</strong>
+                    @if (others.Any())
+                    {
+                        <span>– inne książki:</span>
+                        <ul>
+                            @foreach (var other in others)
+                            {
+                                <li><a asp-action="Details" asp-route-id="@other.BookId">@other.Title</a></li>
+                            }
+                        </ul>
+                    }
+                </div>
+            }
         </dd>
     </dl>
 </div>
 <div>
-    <a asp-action="Edit" asp-route-id="@Model?.BookId">Edit</a> |
-    <a asp-action="Index">Back to List</a>
+    <a asp-action="Edit" asp-route-id="@Model?.BookId">Edytuj</a> |
+    <a asp-action="Index">Powrót do listy</a>
 </div>

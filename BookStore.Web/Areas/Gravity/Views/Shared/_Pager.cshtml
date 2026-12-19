@@ -1,0 +1,22 @@
+@* Lab 5 E: pager « ‹ 3 / 557 › » – model to dowolny PagedResult<T> (dynamic), fraza wyszukiwania z ViewBag.Search *@
+@{
+    int current = Model.Page;
+    int totalPages = Math.Max(1, (int)Model.TotalPages);
+    string? search = ViewBag.Search;
+}
+@if (totalPages > 1)
+{
+    <nav class="d-flex align-items-center gap-2">
+        @if (current > 1)
+        {
+            <a class="btn btn-outline-secondary btn-sm" asp-route-page="1" asp-route-search="@search" title="Pierwsza">«</a>
+            <a class="btn btn-outline-secondary btn-sm" asp-route-page="@(current - 1)" asp-route-search="@search" title="Poprzednia">‹</a>
+        }
+        <span>@current / @totalPages</span>
+        @if (current < totalPages)
+        {
+            <a class="btn btn-outline-secondary btn-sm" asp-route-page="@(current + 1)" asp-route-search="@search" title="Następna">›</a>
+            <a class="btn btn-outline-secondary btn-sm" asp-route-page="@totalPages" asp-route-search="@search" title="Ostatnia">»</a>
+        }
+    </nav>
+}
